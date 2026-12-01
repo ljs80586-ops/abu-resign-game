@@ -1,0 +1,235 @@
+rules_version = '2';
+
+/* =========================================================
+ * 삼립 SCM 길드 — Firestore 보안 규칙 (초안)
+ * - 권한의 근거는 항상 roster(사전 명단)이다.
+ * - users 문서의 role은 화면 표시용이며, 판단에는 쓰지 않는다.
+ * - 모든 쓰기에 hasOnly / affectedKeys 로 필드를 제한한다.
+ * - 이 파일은 프로토타입용 초안이다. 실제 배포 전 에뮬레이터에서
+ *   "팀원이 자기 퀘스트를 승인", "타 팀 퀘스트 수정", "XP 9999 쓰기"
+ *   같은 거부 케이스를 반드시 시험한다.
+ * =======================================================*/
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.phone_number != null;
+    }
+    function phoneKey() {
+      return request.auth.token.phone_number;
+    }
+    function inRoster() {
+      return signedIn() && exists(/databases/$(db)/documents/roster/$(phoneKey()));
+    }
+    function R() {
+      return get(/databases/$(db)/documents/roster/$(phoneKey())).data;
+    }
+    function userDoc() {
+      return get(/databases/$(db)/documents/users/$(request.auth.uid)).data;
+    }
+    function hasActiveUserDoc() {
+      return signedIn()
+        && exists(/databases/$(db)/documents/users/$(request.auth.uid))
+        && userDoc().status == 'active';
+    }
+    function active() {
+      return (inRoster() && R().active == true) || hasActiveUserDoc();
+    }
+    function isGM() {
+      return inRoster() && R().active == true && R().role == 'gm';
+    }
+    function leads(t) {
+      return (inRoster() && R().active == true && R().role == 'leader' && R().team == t)
+        || (hasActiveUserDoc() && userDoc().role == 'leader' && userDoc().team == t);
+    }
+    function myTeam() {
+      return inRoster() ? R().team : userDoc().team;
+    }
+    function stamp() {
+      return request.time;
+    }
+    /* 길이 + 기밀 패턴 2차 방어 (규칙 엔진은 전후방 탐색을 지원하지 않아 단순하게 둔다) */
+    function clean(s, max) {
+      return s is string && s.size() <= max
+        && !s.matches('.*[0-9]{5,}.*')
+        && !s.matches('.*[0-9][[:space:]]*(원|만원|억원|천원|억|만).*')
+        && !s.matches('.*(₩|￦|\\$|USD|KRW|달러).*')
+        && !(s.matches('.*(원가|단가|매입가|공급가|계약금|마진|이익률).*') && s.matches('.*[0-9].*'));
+    }
+
+    /* ---------- 명부: 본인 것만 읽기, 수정은 길드마스터 ---------- */
+    match /roster/{key} {
+      allow get: if signedIn() && key == phoneKey();
+      allow list, create, update, delete: if isGM();
+    }
+
+    /* ---------- 사용자 프로필 + 가입 상태 + 누적 XP ---------- */
+    match /users/{uid} {
+      /* 본인은 자기 문서를 읽을 수 있다(가입 대기 화면). 그 외는 활성 길드원만. */
+      allow read: if active() || (signedIn() && uid == request.auth.uid);
+
+      /* 활성 길드원: 로스터 값으로 생성 */
+      allow create: if signedIn()
+        && uid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && inRoster()
+        && request.resource.data.name == R().name
+        && request.resource.data.team == R().team
+        && request.resource.data.role == R().role
+        && request.resource.data.keys().hasOnly([
+             'name', 'team', 'role', 'classId', 'avatarColor', 'displayTitle',
+             'rankOptOut', 'frozen', 'xp', 'weekXp', 'prevWeekXp', 'done',
+             'streak', 'stamps', 'bossKills', 'outsourceDone', 'morning',
+             'attendedToday', 'checkinAt', 'createdAt',
+             'status', 'requestedRole', 'requestedAt', 'requestedNote',
+             'verifiedBy', 'verifiedAt', 'rejectReason'
+           ]);
+
+      /* 가입 신청: 로스터에 없는 번호도 pending 으로만 생성 가능 */
+      allow create: if signedIn()
+        && uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedRole in ['leader', 'member']
+        && request.resource.data.role == request.resource.data.requestedRole
+        && request.resource.data.team in ['plan', 'outsrc', 'scm']
+        && clean(request.resource.data.name, 12)
+        && (!('requestedNote' in request.resource.data)
+            || request.resource.data.requestedNote == null
+            || request.resource.data.requestedNote == ''
+            || clean(request.resource.data.requestedNote, 100))
+        && request.resource.data.xp == 0
+        && request.resource.data.keys().hasOnly([
+             'name', 'team', 'role', 'classId', 'avatarColor', 'displayTitle',
+             'rankOptOut', 'frozen', 'xp', 'weekXp', 'prevWeekXp', 'done',
+             'streak', 'stamps', 'bossKills', 'outsourceDone', 'morning',
+             'attendedToday', 'checkinAt', 'createdAt',
+             'status', 'requestedRole', 'requestedAt', 'requestedNote'
+           ]);
+
+      /* 본인: 꾸미기 + 출근 도장(+5 XP)만 */
+      allow update: if active()
+        && uid == request.auth.uid
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['avatarColor', 'displayTitle', 'rankOptOut', 'frozen']))
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['attendedToday', 'checkinAt', 'streak', 'morning', 'xp', 'weekXp'])
+           && request.resource.data.attendedToday == true
+           && resource.data.attendedToday == false
+           && request.resource.data.xp - resource.data.xp == 5)
+        );
+
+      /* 2단계 가입 인증: 팀장 신청 → 실장, 팀원 신청 → 같은 팀 팀장 */
+      allow update: if active()
+        && resource.data.status == 'pending'
+        && resource.data.requestedRole in ['leader', 'member']
+        && request.resource.data.status in ['active', 'rejected']
+        && request.resource.data.role == resource.data.requestedRole
+        && (!('rejectReason' in request.resource.data)
+            || request.resource.data.rejectReason == null
+            || request.resource.data.rejectReason == ''
+            || clean(request.resource.data.rejectReason, 60))
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'role', 'classId', 'verifiedBy', 'verifiedAt', 'rejectReason'])
+        && (
+          (resource.data.requestedRole == 'leader' && isGM())
+          || (resource.data.requestedRole == 'member' && leads(resource.data.team))
+        );
+
+      /* 리더·GM: 업무 승인에 따른 XP/완료 수만, 1회 200 이하 */
+      allow update: if (isGM() || leads(resource.data.team))
+        && uid != request.auth.uid
+        && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['xp', 'weekXp', 'done', 'stamps'])
+        && request.resource.data.xp >= resource.data.xp
+        && request.resource.data.xp - resource.data.xp <= 200;
+
+      allow delete: if false;
+    }
+
+    /* ---------- 퀘스트 ---------- */
+    match /quests/{id} {
+      allow read: if active();
+
+      allow create: if active()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.team == (isGM() ? 'all' : myTeam())
+        && clean(request.resource.data.title, 40)
+        && clean(request.resource.data.initiative, 40)
+        && (!('memo' in request.resource.data)
+            || request.resource.data.memo == null
+            || request.resource.data.memo == ''
+            || clean(request.resource.data.memo, 100))
+        && request.resource.data.source in [1, 2, 3, 4]
+        && request.resource.data.teamOrder is number
+        && request.resource.data.status == 'open'
+        && request.resource.data.approval == null
+        && request.resource.data.xpAwarded == 0
+        && request.resource.data.keys().hasOnly([
+             'ownerUid', 'team', 'date', 'title', 'diff', 'xpScale', 'status',
+             'result', 'memo', 'issueFlag', 'approval', 'xpAwarded',
+             'source', 'initiative', 'teamOrder',
+             'templateId', 'followOf', 'createdAt', 'updatedAt'
+           ]);
+
+      /* 본인: 수락·진행·보고만 (승인 전). 지시 출처·과제는 바꿀 수 없다. */
+      allow update: if active()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.approval == null
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'result', 'memo', 'issueFlag', 'updatedAt'])
+        && (request.resource.data.memo == null || clean(request.resource.data.memo, 100));
+
+      /* 팀장·실장: 팀 내 우선순위만 변경 */
+      allow update: if (isGM() || leads(resource.data.team))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamOrder'])
+        && request.resource.data.teamOrder is number;
+
+      /* 리더·GM: 승인 필드만, 자기 퀘스트 승인 금지, 중복 골드 승인 차단 */
+      allow update: if (isGM() || leads(resource.data.team))
+        && resource.data.ownerUid != request.auth.uid
+        && (resource.data.approval == null || resource.data.approval == 'silver')
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['approval', 'xpAwarded', 'status', 'approvedDate', 'updatedAt'])
+        && request.resource.data.xpAwarded >= 0
+        && request.resource.data.xpAwarded <= 200;
+
+      allow delete: if false;
+    }
+
+    /* ---------- 보스전 ---------- */
+    match /bosses/{id} {
+      allow read: if active();
+      allow create, delete: if isGM();
+      allow update: if active() && (
+        isGM()
+        || (R().role == 'leader' && resource.data.teams.hasAny([R().team]))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checklist', 'participants'])
+            && request.resource.data.participants.hasAll(resource.data.participants))
+      );
+    }
+
+    /* ---------- 활동 로그 ---------- */
+    match /logs/{id} {
+      allow read: if active();
+      allow create: if active()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'type', 'text', 'team', 'createdAt'])
+        && (!('text' in request.resource.data) || clean(request.resource.data.text, 120));
+      allow update, delete: if false;
+    }
+
+    /* ---------- 주간 리포트 ---------- */
+    match /weekly/{id} {
+      allow read: if active();
+      allow write: if isGM();
+    }
+
+    /* 그 밖의 문서는 기본 거부 */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

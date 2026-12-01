@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070A14">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+<title>삼립 SCM 길드 · 업무보고 RPG</title>
+<meta name="description" content="삼립식품 SCM실 업무보고 RPG — 오븐 길드 (데모)">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/quiple/galmuri@latest/dist/galmuri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div class="bg-fx" aria-hidden="true">
+  <div class="bg-glow"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-vignette"></div>
+</div>
+
+<!-- ================= 로그인 (전초기지) ================= -->
+<section id="gate" class="gate">
+  <div class="gate-wrap">
+    <div class="gate-brand">
+      <div class="crest-wrap" id="gateCrest"></div>
+      <h1 class="pixel">삼립 SCM 길드</h1>
+      <p class="gate-sub">오븐 길드 업무보고 <span class="demo-chip">DEMO</span></p>
+    </div>
+
+    <div class="gate-card panel">
+      <div class="gate-steps" aria-hidden="true">
+        <span class="dot is-on" data-dot="1"></span><span class="dot" data-dot="2"></span><span class="dot" data-dot="3"></span>
+      </div>
+
+      <!-- 1단계: 번호 -->
+      <form id="phoneForm" class="gate-step" autocomplete="off" novalidate>
+        <h2 class="gate-title">길드 문 앞</h2>
+        <p class="gate-desc">휴대폰 번호로 본인을 확인하고 실명으로 입장합니다.</p>
+        <label class="field-label" for="phoneInput">휴대폰 번호</label>
+        <input id="phoneInput" class="input input-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
+        <p class="field-error" id="phoneError" role="alert"></p>
+        <button type="submit" class="btn btn-gold btn-block">인증번호 받기</button>
+        <p class="gate-note">데모 모드에서는 실제 문자를 보내지 않습니다. 인증번호 <b>123456</b>을 입력하세요.</p>
+      </form>
+
+      <!-- 2단계: 인증번호 -->
+      <form id="codeForm" class="gate-step hidden" autocomplete="off" novalidate>
+        <h2 class="gate-title">인증번호 확인</h2>
+        <p class="gate-desc"><b id="codePhone">010-0000-0000</b> 로 인증번호를 보냈습니다.<br>문자 6자리를 입력해 주세요.</p>
+        <div class="otp-row">
+          <input id="codeInput" class="input input-otp" type="tel" inputmode="numeric" placeholder="000000" maxlength="6" autocomplete="one-time-code" aria-label="인증번호 6자리">
+          <span class="otp-timer" id="codeTimer">3:00</span>
+        </div>
+        <p class="field-error" id="codeError" role="alert"></p>
+        <div class="demo-code-box" id="demoCodeBox">
+          <span class="demo-code-label">데모 인증번호</span>
+          <button type="button" class="demo-code" id="demoCodeBtn" title="눌러서 자동 입력">123456</button>
+          <span class="demo-code-hint">눌러서 입력</span>
+        </div>
+        <button type="submit" class="btn btn-gold btn-block">인증하기</button>
+        <div class="gate-row">
+          <button type="button" class="link-btn" id="backToPhone">번호 다시 입력</button>
+          <button type="button" class="link-btn" id="resendCode">인증번호 다시 받기</button>
+        </div>
+      </form>
+
+      <!-- 3단계: 캐릭터 확인 -->
+      <div id="profileStep" class="gate-step hidden">
+        <h2 class="gate-title">캐릭터 확인</h2>
+        <p class="gate-desc" id="profileDesc">길드 명부와 일치하는지 확인해 주세요.</p>
+        <div id="profileCard" class="profile-card"></div>
+        <div id="guestFields" class="guest-fields hidden">
+          <label class="field-label" for="guestName">실명</label>
+          <input id="guestName" class="input" type="text" maxlength="12" placeholder="이름" autocomplete="name">
+          <label class="field-label">직책</label>
+          <div class="option-row" id="rolePick">
+            <button type="button" class="option-btn on" data-role="member">팀원</button>
+            <button type="button" class="option-btn" data-role="leader">팀장</button>
+          </div>
+          <p class="gate-note" id="roleHint" style="text-align:left;margin-top:6px">팀원 가입은 소속 팀장님이 인증합니다.</p>
+          <label class="field-label">파티</label>
+          <div class="team-pick" id="teamPick"></div>
+        </div>
+        <label class="pledge" id="pledgeLabel">
+          <input type="checkbox" id="pledgeCheck">
+          <span><b>서약</b> — 거래처 원가·단가·계약 금액 등 사내 기밀을 입력하지 않겠습니다.</span>
+        </label>
+        <p class="field-error" id="profileError" role="alert"></p>
+        <button type="button" class="btn btn-ghost btn-block hidden" id="startGuest">🎮 데모 체험으로 둘러보기</button>
+        <button type="button" class="btn btn-gold btn-block" id="enterGuild">길드 입장</button>
+        <button type="button" class="link-btn" id="backToCode">인증 단계로</button>
+      </div>
+
+      <!-- 4단계: 가입 인증 대기 -->
+      <div id="pendingStep" class="gate-step hidden">
+        <h2 class="gate-title" id="pendingTitle">가입 인증 대기</h2>
+        <p class="gate-desc" id="pendingDesc">담당자의 인증을 기다리고 있습니다.</p>
+        <div id="pendingCard" class="profile-card"></div>
+        <div class="pending-route" id="pendingRoute"></div>
+        <button type="button" class="btn btn-gold btn-block" id="pendingRefresh">인증 상태 확인</button>
+        <button type="button" class="btn btn-ghost btn-block" id="pendingHelp" style="margin-top:8px">인증은 어떻게 진행되나요?</button>
+        <button type="button" class="link-btn" id="pendingLogout" style="margin-top:12px">다른 번호로 로그인</button>
+      </div>
+    </div>
+
+    <div class="demo-roster" id="demoRoster">
+      <p class="demo-roster-title">데모 명단으로 바로 입장</p>
+      <div class="demo-roster-list" id="demoRosterList"></div>
+    </div>
+
+    <p class="gate-foot">사외 서버 · 업무보고 외 기밀 입력 금지<br>DEMO · 등장인물과 데이터는 모두 가상입니다</p>
+  </div>
+</section>
+
+<!-- ================= 앱 ================= -->
+<div id="app" class="app hidden">
+  <div class="demo-ribbon">DEMO · 등장인물과 데이터는 모두 가상입니다</div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="top-crest" id="topCrest"></div>
+      <div class="top-title">
+        <span class="pixel">삼립 SCM 길드</span>
+        <span class="top-date" id="topDate"></span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="soundBtn" data-action="toggle-sound" aria-label="효과음 켜기/끄기">
+        <span id="soundIco">🔊</span>
+      </button>
+      <button class="icon-btn seal-btn hidden" id="sealBtn" data-action="go-approvals" aria-label="결재·인증">
+        <span class="seal-ico">🔏</span><span class="badge hidden" id="sealBadge">0</span>
+      </button>
+      <button class="icon-btn" id="bellBtn" data-action="open-notifications" aria-label="알림">
+        <span>🔔</span><span class="badge hidden" id="bellBadge">0</span>
+      </button>
+      <button class="avatar-chip" id="avatarChip" data-action="toggle-menu" aria-label="내 메뉴">
+        <span id="chipAvatar"></span>
+        <span class="chip-text"><b id="chipName">—</b><small id="chipTeam">—</small></span>
+      </button>
+      <div class="menu hidden" id="userMenu">
+        <button data-action="go-home">🏠 상태창</button>
+        <button data-action="go-settings">⚙️ 설정</button>
+        <button data-action="open-notice">🛡️ 기밀 안내</button>
+        <button data-action="logout">↩︎ 로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav id="sideNav" class="side-nav"></nav>
+      <div class="side-foot">
+        <span class="mode-pill" id="modePill">DEMO</span>
+        <span class="ver">v<span id="verText">0.9.0</span></span>
+      </div>
+    </aside>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="주요 메뉴"></nav>
+</div>
+
+<!-- ================= 시트 / 모달 ================= -->
+<div id="sheet" class="sheet-wrap hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-backdrop" data-action="close-sheet"></div>
+  <div class="sheet" id="sheetBody">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+<div id="recaptcha"></div>
+
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/game/xp.js"></script>
+<script src="js/game/titles.js"></script>
+<script src="js/guard/sanitize.js"></script>
+<script src="data/demo-seed.js"></script>
+<script src="js/auth/auth-demo.js"></script>
+<script src="js/auth/auth-firebase.js"></script>
+<script src="js/store/demo.js"></script>
+<script src="js/store/firebase.js"></script>
+<script src="js/store/index.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
