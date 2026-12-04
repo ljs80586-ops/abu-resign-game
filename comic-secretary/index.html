@@ -790,7 +790,7 @@
             <h2 class="card-title">🛡️ 개인 보안 설정</h2>
             <span class="tag ok" id="secStatusTag">로컬 전용</span>
           </div>
-          <div class="sec-badge">✓ 외부 서버 전송 0% · CSP 외부 통신 차단 · AES-256-GCM 암호화</div>
+          <div class="sec-badge" id="secBadge">✓ 외부 서버 전송 0% · CSP 외부 통신 차단 · 비밀번호 설정 시 AES-256 암호화</div>
           <p class="muted" style="margin-top:0;">비밀번호를 설정하면 API 키와 모든 개인 기록이 브라우저 내부에서도 AES-256으로 암호화되며, 5분 동안 쓰지 않으면 자동으로 잠깁니다.</p>
           <div class="field-row">
             <input class="inp" id="setPinInput" type="password" inputmode="numeric" placeholder="새 비밀번호 (4자리 이상)" />
@@ -1178,14 +1178,17 @@
       function updateSecurityUi() {
         const pill = document.getElementById('lockPill');
         const tag = document.getElementById('secStatusTag');
+        const badge = document.getElementById('secBadge');
         if (activePin) {
           pill.textContent = '🔒 암호화됨';
           pill.classList.add('secured');
           tag.textContent = 'AES-256 잠금 중';
+          badge.textContent = '✓ 외부 서버 전송 0% · CSP 외부 통신 차단 · AES-256-GCM 암호화 중';
         } else {
           pill.textContent = '🔓 잠금 미설정';
           pill.classList.remove('secured');
           tag.textContent = '로컬 전용';
+          badge.textContent = '✓ 외부 서버 전송 0% · CSP 외부 통신 차단 · 비밀번호 설정 시 AES-256 암호화';
         }
       }
 
@@ -1218,6 +1221,42 @@
       document.getElementById('segTodo').addEventListener('click', () => setPlanSub('Todo'));
       document.getElementById('segSplit').addEventListener('click', () => setPlanSub('Split'));
 
+      /* Quick input parser helpers */
+      function parseQuickDate(text) {
+        const base = todayIso();
+        if (/글피/.test(text)) return addDaysIso(base, 3);
+        if (/모레/.test(text)) return addDaysIso(base, 2);
+        if (/내일/.test(text)) return addDaysIso(base, 1);
+        if (/오늘/.test(text)) return base;
+        const nowDow = new Date().getDay();
+        if (/주말/.test(text)) {
+          const diff = (6 - nowDow + 7) % 7 || 7;
+          return addDaysIso(base, diff);
+        }
+        const dayMap = { '일요일': 0, '월요일': 1, '화요일': 2, '수요일': 3, '목요일': 4, '금요일': 5, '토요일': 6 };
+        for (const [k, targetDow] of Object.entries(dayMap)) {
+          if (text.includes(k)) {
+            let diff = (targetDow - nowDow + 7) % 7;
+            if (diff === 0 || text.includes('다음주') || text.includes('다음 주')) diff += 7;
+            return addDaysIso(base, diff);
+          }
+        }
+        return base;
+      }
+
+      function parseQuickTime(text) {
+        const colonM = text.match(/\b(\d{1,2}):(\d{2})\b/);
+        if (colonM) return `${String(colonM[1]).padStart(2, '0')}:${colonM[2]}`;
+        const koM = text.match(/(오전|오후|저녁|밤|아침)?\s*(\d{1,2})시(?:\s*(\d{1,2})분|(\s*반))?/);
+        if (!koM) return '';
+        let h = Number(koM[2]);
+        const min = koM[3] ? Number(koM[3]) : (koM[4] ? 30 : 0);
+        const ap = koM[1] || '';
+        if ((ap === '오후' || ap === '저녁' || ap === '밤') && h < 12) h += 12;
+        if (ap === '오전' && h === 12) h = 0;
+        return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+      }
+
       /* Forms */
       document.getElementById('quickForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1225,12 +1264,17 @@
         const text = inp.value.trim();
         if (!text) return;
         const id = Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-        const moneyMatch = text.match(/(\d[\d,]*)\s*원/);
-        if (moneyMatch) {
-          state.split.push({ id, title: text.replace(moneyMatch[0], '').trim() || '지출', amount: Number(moneyMatch[1].replace(/,/g, '')) });
-        } else if (/(오늘|내일|모레|주말|월요일|화요일|수요일|목요일|금요일|토요일|일요일|\d+시|\d+일|\d+월)/.test(text)) {
-          const dt = /내일/.test(text) ? addDaysIso(todayIso(), 1) : todayIso();
-          state.ev.push({ id, date: dt, time: '', title: text });
+        const manMatch = text.match(/(\d+(?:\.\d+)?)\s*만\s*원?/);
+        const wonMatch = text.match(/(\d[\d,]*)\s*원/);
+        if (manMatch) {
+          const amt = Math.round(Number(manMatch[1]) * 10000);
+          state.split.push({ id, title: text.replace(manMatch[0], '').trim() || '지출', amount: amt });
+        } else if (wonMatch) {
+          state.split.push({ id, title: text.replace(wonMatch[0], '').trim() || '지출', amount: Number(wonMatch[1].replace(/,/g, '')) });
+        } else if (/(오늘|내일|모레|글피|주말|월요일|화요일|수요일|목요일|금요일|토요일|일요일|\d{1,2}시|\d{1,2}:\d{2}|\d+일|\d+월)/.test(text)) {
+          const dt = parseQuickDate(text);
+          const tm = parseQuickTime(text);
+          state.ev.push({ id, date: dt, time: tm, title: text });
         } else {
           state.todo.push({ id, text, done: false });
         }
