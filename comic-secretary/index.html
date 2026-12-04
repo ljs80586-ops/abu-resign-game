@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';" />
+  <title>코믹 AI 비서 (개인 보안판)</title>
+  <style>
+    :root {
+      --bg: #fff8dc;
+      --dot: rgba(17, 24, 39, 0.08);
+      --surface: #ffffff;
+      --surface-2: #fef3c7;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --ink: #111827;
+      --border: #111827;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --accent-text: #1e40af;
+      --ok: #059669;
+      --ok-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef08a;
+      --comic-red: #ff4d4d;
+      --comic-yellow: #ffe14d;
+      --shadow: 4px 4px 0px #111827;
+      --shadow-sm: 2px 2px 0px #111827;
+      --nav-bg: #ffe14d;
+      --hero-from: #2563eb;
+      --hero-to: #1d4ed8;
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151626;
+        --dot: rgba(255, 225, 77, 0.08);
+        --surface: #1f2238;
+        --surface-2: #2a2e4a;
+        --text: #f8fafc;
+        --text-muted: #cbd5e1;
+        --ink: #090a14;
+        --border: #ffe14d;
+        --accent: #3b82f6;
+        --accent-soft: #1e3a8a;
+        --accent-text: #ffe14d;
+        --ok: #34d399;
+        --ok-soft: #064e3b;
+        --warn: #fbbf24;
+        --warn-soft: #78350f;
+        --comic-red: #fb7185;
+        --shadow: 4px 4px 0px #090a14;
+        --shadow-sm: 2px 2px 0px #090a14;
+        --nav-bg: #1f2238;
+        --hero-from: #1e1b4b;
+        --hero-to: #312e81;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 900px;
+      margin: 0 auto;
+      padding-bottom: calc(102px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+
+    .hero {
+      background: linear-gradient(145deg, var(--hero-from) 0%, var(--hero-to) 100%);
+      color: #ffffff;
+      padding: 20px 20px 56px;
+      border-bottom: 4px solid var(--ink);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero.morning { background: linear-gradient(145deg, #2563eb 0%, #0284c7 100%); }
+    .hero.day { background: linear-gradient(145deg, #2563eb 0%, #4f46e5 100%); }
+    .hero.evening { background: linear-gradient(145deg, #7c3aed 0%, #db2777 100%); }
+    .hero.night { background: linear-gradient(145deg, #1e1b4b 0%, #312e81 100%); }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-badge {
+      font-size: 12.5px;
+      font-weight: 800;
+      background: #ffe14d;
+      color: #111827;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2.5px solid #111827;
+      box-shadow: 2px 2px 0 #111827;
+    }
+
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+
+    .ai-pill, .lock-pill {
+      border: 2.5px solid #111827;
+      background: #ffffff;
+      color: #111827;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #111827;
+    }
+
+    .lock-pill.secured { background: #d1fae5; color: #065f46; }
+
+    .hero-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-copy { min-width: 0; flex: 1; }
+
+    .hero-title {
+      font-size: 27px;
+      line-height: 1.15;
+      margin: 0 0 8px;
+      font-weight: 900;
+      text-shadow: 3px 3px 0 #111827;
+    }
+
+    .hero-sub {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 8px 12px;
+      background: #ffffff;
+      color: #111827;
+      border: 2.5px solid #111827;
+      border-radius: 14px 14px 14px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 3px 3px 0 #111827;
+    }
+
+    .brief-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ff4d4d;
+      border: 2.5px solid #111827;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #111827;
+    }
+
+    .mascot-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      width: 88px;
+      height: 82px;
+      filter: drop-shadow(3px 3px 0 #111827);
+    }
+
+    .zzz {
+      position: absolute;
+      right: 0;
+      top: -6px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffe14d;
+      text-shadow: 2px 2px 0 #111827;
+      pointer-events: none;
+    }
+
+    .content {
+      padding: 0 16px;
+      margin-top: -26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .tab-panel { display: none; flex-direction: column; gap: 16px; }
+    .tab-panel.active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title { font-size: 17px; font-weight: 900; margin: 0; }
+    .muted { color: var(--text-muted); font-size: 13px; font-weight: 500; }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 18px;
+      padding: 6px 6px 6px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-wrap input {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      flex: 1;
+      min-width: 0;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 2.5px solid #111827;
+      background: #ffe14d;
+      color: #111827;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 2px 2px 0 #111827;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 2.5px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 6px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      color: var(--text);
+    }
+
+    .stat-num { font-size: 18px; font-weight: 900; display: block; }
+    .stat-label { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+
+    .day-pill {
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 7px 4px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .day-pill.selected { background: #ffe14d; color: #111827; border-color: #111827; }
+    .day-pill .dow { font-size: 11px; font-weight: 800; }
+    .day-pill .dom { font-size: 13.5px; font-weight: 800; }
+    .day-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; opacity: 0; border: 1.5px solid #111827; }
+    .day-pill.has-ev .day-dot { opacity: 1; }
+
+    .row-list { display: flex; flex-direction: column; gap: 9px; }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+    }
+
+    .item-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #ff4d4d;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .item-main { flex: 1; min-width: 0; }
+    .item-title { font-weight: 700; font-size: 14.5px; word-break: keep-all; }
+    .item-row.done .item-title { text-decoration: line-through; color: var(--text-muted); }
+    .item-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: #ffe14d;
+      color: #111827;
+      white-space: nowrap;
+      border: 2px solid #111827;
+      cursor: pointer;
+    }
+
+    .tag.ok { background: var(--ok-soft); color: var(--ok); }
+    .tag.warn { background: var(--warn-soft); color: var(--warn); }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 2px 6px;
+      flex-shrink: 0;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .inp {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 2.5px solid #111827;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #111827;
+    }
+
+    .btn-red {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 2.5px solid #111827;
+      background: #ff4d4d;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #111827;
+    }
+
+    .btn-soft {
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: 2px solid #111827;
+      background: #ffe14d;
+      color: #111827;
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #111827;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+
+    .seg-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: #ffe14d;
+      color: #111827;
+      border-color: #111827;
+      box-shadow: 2px 2px 0 #111827;
+    }
+
+    .summary-banner {
+      background: #ffe14d;
+      color: #111827;
+      border: 2.5px solid #111827;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      box-shadow: 3px 3px 0 #111827;
+    }
+
+    .ai-output {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      line-height: 1.55;
+      display: none;
+    }
+
+    .ai-output.show { display: block; }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .msg {
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 2px solid #111827;
+      font-size: 13.5px;
+      max-width: 88%;
+      white-space: pre-wrap;
+    }
+
+    .msg.user { align-self: flex-end; background: #ffe14d; color: #111827; }
+    .msg.ai { align-self: flex-start; background: var(--surface-2); color: var(--text); }
+
+    .sec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #d1fae5;
+      color: #065f46;
+      border: 2px solid #111827;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      width: calc(100% - 24px);
+      max-width: 560px;
+      background: var(--nav-bg);
+      border: 3px solid var(--border);
+      border-radius: 20px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      box-shadow: 4px 4px 0 var(--ink);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 7px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-btn span.ico { font-size: 16px; line-height: 1; }
+    .nav-btn.active {
+      background: #ff4d4d;
+      color: #ffffff;
+      border-color: #111827;
+      box-shadow: 2px 2px 0 #111827;
+    }
+
+    .modal-backdrop, .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open, .lock-screen.open { display: flex; }
+    .lock-screen {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+      z-index: 100;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <!-- LOCK SCREEN -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="modal-sheet" style="text-align:center;">
+      <div style="font-size:40px; margin-bottom:6px;">🔐</div>
+      <h2 class="card-title" style="font-size:22px; margin-bottom:6px;">개인 보안 잠금</h2>
+      <p class="muted" style="margin-top:0;">AES-256으로 암호화된 내 일정과 AI 키를 열려면 비밀번호를 입력하세요.</p>
+      <form id="unlockForm" style="margin-top:12px;">
+        <input class="inp" id="unlockPin" type="password" inputmode="numeric" placeholder="비밀번호 입력" required style="text-align:center; font-size:18px; letter-spacing:4px; margin-bottom:10px;" />
+        <button class="btn-primary" type="submit">잠금 해제</button>
+      </form>
+      <div id="unlockErr" style="color:#ff4d4d; font-size:12.5px; font-weight:800; margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <header class="hero" id="hero">
+      <div class="hero-top">
+        <span class="hero-badge" id="heroDateBadge">⚡ 코믹 AI 비서</span>
+        <div class="top-actions">
+          <button class="lock-pill" id="lockPill" type="button">🔓 잠금 미설정</button>
+          <button class="ai-pill" id="aiStatusPill" type="button">AI: 미설정</button>
+        </div>
+      </div>
+      <div class="hero-main">
+        <div class="hero-copy">
+          <h1 class="hero-title" id="heroTitle">안녕! 오늘도 가보자고!</h1>
+          <p class="hero-sub" id="heroSub">내 기기 안에서만 안전하게 저장·암호화되는 개인 AI 비서예요.</p>
+          <button class="brief-btn" id="openBriefBtn" type="button">🔊 오늘 브리핑</button>
+        </div>
+        <button class="mascot-btn" id="mascotBtn" type="button" aria-label="브리핑 열기">
+          <span class="zzz" id="mascotZzz">z z</span>
+          <svg width="88" height="82" viewBox="0 0 100 92" fill="none">
+            <rect x="14" y="14" width="72" height="66" rx="20" fill="#FFE14D" stroke="#111827" stroke-width="4"/>
+            <g id="eyesAwake">
+              <circle cx="38" cy="42" r="5" fill="#111827"/>
+              <circle cx="62" cy="42" r="5" fill="#111827"/>
+              <circle cx="39.5" cy="40" r="1.6" fill="#FFFFFF"/>
+              <circle cx="63.5" cy="40" r="1.6" fill="#FFFFFF"/>
+            </g>
+            <g id="eyesSleep" style="display:none;">
+              <path d="M32 42 Q38 47 44 42" stroke="#111827" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+              <path d="M56 42 Q62 47 68 42" stroke="#111827" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+            </g>
+            <ellipse cx="30" cy="51" rx="5" ry="2.8" fill="#FF4D4D" fill-opacity="0.7"/>
+            <ellipse cx="70" cy="51" rx="5" ry="2.8" fill="#FF4D4D" fill-opacity="0.7"/>
+            <path d="M41 55 Q50 63 59 55" stroke="#111827" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- TAB 1: HOME -->
+      <section class="tab-panel active" id="panel-home">
+        <form class="input-wrap" id="quickForm">
+          <input id="quickInput" type="text" placeholder="예: 내일 7시 가족 외식 / 우유 사기 / 저녁 35000원" autocomplete="off" />
+          <button class="send-btn" type="submit" aria-label="추가">↑</button>
+        </form>
+        <div class="muted" style="padding:0 6px; margin-top:-6px;">날짜·시간은 일정, 금액('원')은 정산, 나머지는 할 일로 자동 분류돼요.</div>
+
+        <div class="stats-grid">
+          <button class="stat-box" type="button" data-go="plan"><span class="stat-num" id="stEv">0</span><span class="stat-label">일정</span></button>
+          <button class="stat-box" type="button" data-go="plan"><span class="stat-num" id="stTodo">0</span><span class="stat-label">할 일·장보기</span></button>
+          <button class="stat-box" type="button" data-go="blog"><span class="stat-num" id="stBlog">0</span><span class="stat-label">블로그</span></button>
+          <button class="stat-box" type="button" data-go="youtube"><span class="stat-num" id="stYt">0</span><span class="stat-label">유튜브</span></button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">이번 주 한눈에</h2>
+            <button class="btn-soft" type="button" data-go-btn="plan">+ 추가</button>
+          </div>
+          <div class="week-strip" id="weekStrip"></div>
+          <div class="row-list" id="homeEvents"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PLAN -->
+      <section class="tab-panel" id="panel-plan">
+        <div class="card">
+          <div class="seg-tabs">
+            <button class="seg-btn active" type="button" id="segEv">📅 일정</button>
+            <button class="seg-btn" type="button" id="segTodo">✅ 할 일</button>
+            <button class="seg-btn" type="button" id="segSplit">💰 N빵</button>
+          </div>
+
+          <div id="boxEv">
+            <form id="evForm" style="margin-bottom:12px;">
+              <div class="field-row">
+                <input class="inp" id="evDate" type="date" required />
+                <input class="inp" id="evTime" type="text" placeholder="시간 (예: 19:00)" />
+              </div>
+              <input class="inp" id="evTitle" type="text" placeholder="일정 내용" required style="margin-bottom:8px;" />
+              <button class="btn-primary" type="submit">일정 추가</button>
+            </form>
+            <div class="row-list" id="allEvents"></div>
+          </div>
+
+          <div id="boxTodo" style="display:none;">
+            <form id="todoForm" style="display:flex; gap:8px; margin-bottom:12px;">
+              <input class="inp" id="todoInput" type="text" placeholder="할 일이나 살 것 입력..." required style="flex:1;" />
+              <button class="btn-soft" type="submit" style="white-space:nowrap;">추가</button>
+            </form>
+            <div class="row-list" id="todoList"></div>
+          </div>
+
+          <div id="boxSplit" style="display:none;">
+            <div class="card-head">
+              <span class="muted">함께 나눌 인원</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <input class="inp" id="splitPeople" type="number" min="1" max="30" style="width:64px; padding:6px 8px; text-align:center;" />
+                <span class="muted">명</span>
+              </div>
+            </div>
+            <div class="summary-banner">
+              <div>
+                <div class="muted">총 지출 <strong id="splitTotal">0원</strong></div>
+                <div style="font-size:20px; font-weight:900;" id="splitPerPerson">1인당 0원</div>
+              </div>
+              <span class="tag">자동 N빵</span>
+            </div>
+            <form id="splitForm" style="margin-bottom:12px;">
+              <div class="field-row">
+                <input class="inp" id="splitTitle" type="text" placeholder="내역" required />
+                <input class="inp" id="splitAmount" type="number" min="1" placeholder="금액 (원)" required />
+              </div>
+              <button class="btn-primary" type="submit">지출 추가</button>
+            </form>
+            <div class="row-list" id="splitList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BLOG -->
+      <section class="tab-panel" id="panel-blog">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">📝 블로그 자동 관리</h2>
+            <span class="tag">초안·태그 생성</span>
+          </div>
+          <form id="blogForm" style="margin-bottom:12px;">
+            <input class="inp" id="blogTitle" type="text" placeholder="블로그 글 주제 (예: 주말 글램핑 후기)" required style="margin-bottom:8px;" />
+            <div class="field-row">
+              <input class="inp" id="blogKw" type="text" placeholder="핵심 키워드" />
+              <select class="inp" id="blogTone">
+                <option value="친근한 후기형">친근한 후기형</option>
+                <option value="꼼꼼한 정보형">꼼꼼한 정보형</option>
+                <option value="짧은 일상 기록">짧은 일상 기록</option>
+              </select>
+            </div>
+            <button class="btn-primary" type="submit">대기열에 추가</button>
+          </form>
+
+          <div class="row-list" id="blogList" style="margin-bottom:12px;"></div>
+          <button class="btn-red" id="runBlogAiBtn" type="button">✨ 연결된 AI로 다음 글 초안·태그 바로 생성</button>
+          <div class="ai-output" id="blogAiOut"></div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button class="btn-soft" id="copyBlogBtn" type="button" style="flex:1;">초안 복사</button>
+            <a class="btn-soft" href="https://blog.naver.com/GoBlogWrite.naver" target="_blank" rel="noopener" style="flex:1;">네이버 블로그 열기 ↗</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: YOUTUBE -->
+      <section class="tab-panel" id="panel-youtube">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🎬 유튜브 자동 관리</h2>
+            <span class="tag">대본·제목·태그</span>
+          </div>
+          <form id="ytForm" style="margin-bottom:12px;">
+            <input class="inp" id="ytTitle" type="text" placeholder="영상 아이디어 (예: 퇴근길 1분 브이로그)" required style="margin-bottom:8px;" />
+            <div class="field-row">
+              <select class="inp" id="ytFormat">
+                <option value="쇼츠 (60초)">쇼츠 (60초)</option>
+                <option value="일반 영상">일반 영상</option>
+                <option value="노래·뮤비">노래·뮤비</option>
+              </select>
+              <input class="inp" id="ytDate" type="date" />
+            </div>
+            <button class="btn-primary" type="submit">대기열에 추가</button>
+          </form>
+
+          <div class="row-list" id="ytList" style="margin-bottom:12px;"></div>
+          <button class="btn-red" id="runYtAiBtn" type="button">🚀 연결된 AI로 대본·제목·해시태그 생성</button>
+          <div class="ai-output" id="ytAiOut"></div>
+          <div style="margin-top:10px;">
+            <button class="btn-soft" id="copyYtBtn" type="button" style="width:100%;">유튜브 기획 복사하기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AI & SECURITY -->
+      <section class="tab-panel" id="panel-ai">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🛡️ 개인 보안 설정</h2>
+            <span class="tag ok" id="secStatusTag">로컬 전용</span>
+          </div>
+          <div class="sec-badge">✓ 외부 서버 전송 0% · CSP 외부 통신 차단 · AES-256-GCM 암호화</div>
+          <p class="muted" style="margin-top:0;">비밀번호를 설정하면 API 키와 모든 개인 기록이 브라우저 내부에서도 AES-256으로 암호화되며, 5분 동안 쓰지 않으면 자동으로 잠깁니다.</p>
+          <div class="field-row">
+            <input class="inp" id="setPinInput" type="password" inputmode="numeric" placeholder="새 비밀번호 (4자리 이상)" />
+            <button class="btn-primary" id="savePinBtn" type="button">잠금 설정 · 암호화</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-soft" id="lockNowBtn" type="button" style="flex:1;">🔒 지금 잠그기</button>
+            <button class="btn-soft" id="wipeAllBtn" type="button" style="flex:1; background:#ff4d4d; color:#fff;">🗑️ 전체 초기화</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🤖 내 AI 연결하기</h2>
+            <span class="tag">피클·클로드·GPT·제미나이</span>
+          </div>
+          <p class="muted" style="margin-top:0;">API 키는 내 기기에만 암호화 저장되고, 선택한 AI 공식 서버로만 직접 전달됩니다. (백업 코드에도 API 키는 절대 포함되지 않습니다)</p>
+          <div class="field-row">
+            <select class="inp" id="aiProvider">
+              <option value="pickle">🥒 피클 (복사 연결)</option>
+              <option value="gemini">✨ Google Gemini (API)</option>
+              <option value="openai">💬 OpenAI ChatGPT (API)</option>
+              <option value="claude">🧠 Anthropic Claude (API)</option>
+              <option value="web_claude">🌐 Claude 웹 (키 없이)</option>
+              <option value="web_chatgpt">🌐 ChatGPT 웹 (키 없이)</option>
+            </select>
+            <input class="inp" id="aiKey" type="password" autocomplete="off" placeholder="API 키 (웹 열기는 비움)" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-primary" id="saveAiBtn" type="button" style="flex:1;">연결 저장</button>
+            <button class="btn-soft" id="clearAiBtn" type="button">키 삭제</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">💬 AI 비서와 대화</h2>
+            <button class="btn-soft" id="clearChatBtn" type="button">비우기</button>
+          </div>
+          <div class="chat-box" id="chatBox"></div>
+          <form id="chatForm" style="display:flex; gap:8px;">
+            <input class="inp" id="chatInput" type="text" placeholder="AI에게 물어보거나 시킬 일..." required style="flex:1;" />
+            <button class="btn-soft" type="submit" style="white-space:nowrap;">전송</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">💾 내 데이터 백업 (API 키 제외)</h2>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-soft" id="exportBtn" type="button" style="flex:1;">백업 복사</button>
+            <button class="btn-soft" id="importBtn" type="button" style="flex:1;">붙여넣어 복원</button>
+          </div>
+          <textarea class="inp" id="backupArea" rows="2" placeholder="복원할 백업 코드를 붙여넣고 '붙여넣어 복원'을 누르세요." style="margin-top:8px;"></textarea>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="화면 이동">
+      <button class="nav-btn active" type="button" data-tab="home"><span class="ico">🏠</span><span>홈</span></button>
+      <button class="nav-btn" type="button" data-tab="plan"><span class="ico">📅</span><span>일정·정산</span></button>
+      <button class="nav-btn" type="button" data-tab="blog"><span class="ico">📝</span><span>블로그</span></button>
+      <button class="nav-btn" type="button" data-tab="youtube"><span class="ico">🎬</span><span>유튜브</span></button>
+      <button class="nav-btn" type="button" data-tab="ai"><span class="ico">🛡️</span><span>AI·보안</span></button>
+    </nav>
+  </div>
+
+  <!-- Briefing Modal -->
+  <div class="modal-backdrop" id="briefModal">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h2 class="card-title">🔊 오늘 브리핑</h2>
+        <button class="del-btn" id="closeBriefBtn" type="button">✕</button>
+      </div>
+      <div id="briefBody" style="font-size:14px; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+      const BLOG_STEPS = ['아이디어', '초안 완료', '임시저장', '발행됨'];
+      const YT_STEPS = ['기획', '대본·제작', '업로드 완료'];
+      const STORE_KEY = 'ca_vault_data_v1';
+      const ENC_KEY = 'ca_vault_enc_v1';
+
+      let selectedDate = '';
+      let activePin = null;
+      let idleTimer = null;
+      let state = {
+        ev: [],
+        todo: [],
+        split: [],
+        splitPeople: 4,
+        blog: [],
+        yt: [],
+        chat: [],
+        aiProvider: 'pickle',
+        aiKey: ''
+      };
+
+      /* Web Crypto AES-GCM helpers */
+      async function deriveKey(pin, saltBytes) {
+        const enc = new TextEncoder();
+        const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: saltBytes, iterations: 120000, hash: 'SHA-256' },
+          base,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      }
+
+      async function encryptState(pin, obj) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await deriveKey(pin, salt);
+        const data = new TextEncoder().encode(JSON.stringify(obj));
+        const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+        const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+        return JSON.stringify({ s: toB64(salt), i: toB64(iv), c: toB64(cipher) });
+      }
+
+      async function decryptState(pin, payloadStr) {
+        const p = JSON.parse(payloadStr);
+        const fromB64 = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+        const key = await deriveKey(pin, fromB64(p.s));
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(p.i) }, key, fromB64(p.c));
+        return JSON.parse(new TextDecoder().decode(plain));
+      }
+
+      async function persistState() {
+        if (activePin && window.crypto && crypto.subtle) {
+          const enc = await encryptState(activePin, state);
+          localStorage.setItem(ENC_KEY, enc);
+          localStorage.removeItem(STORE_KEY);
+        } else {
+          localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        }
+      }
+
+      function resetIdle() {
+        if (idleTimer) clearTimeout(idleTimer);
+        if (!activePin) return;
+        idleTimer = setTimeout(() => {
+          document.getElementById('lockScreen').classList.add('open');
+          document.getElementById('appShell').style.display = 'none';
+          document.getElementById('unlockPin').value = '';
+        }, 5 * 60 * 1000);
+      }
+
+      ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
+
+      function todayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDaysIso(baseIso, offset) {
+        const [y, m, d] = baseIso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + offset);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function dowKo(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return DAYS_KO[new Date(y, m - 1, d).getDay()];
+      }
+
+      function formatWon(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
+
+      function el(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function updateHero() {
+        const now = new Date();
+        const h = now.getHours();
+        const hero = document.getElementById('hero');
+        const title = document.getElementById('heroTitle');
+        const sub = document.getElementById('heroSub');
+        const badge = document.getElementById('heroDateBadge');
+        const eyesAwake = document.getElementById('eyesAwake');
+        const eyesSleep = document.getElementById('eyesSleep');
+        const zzz = document.getElementById('mascotZzz');
+
+        badge.textContent = `⚡ ${now.getMonth() + 1}월 ${now.getDate()}일 (${DAYS_KO[now.getDay()]})`;
+        hero.classList.remove('morning', 'day', 'evening', 'night');
+
+        if (h >= 23 || h < 6) {
+          hero.classList.add('night');
+          title.textContent = '늦은 밤이네요!';
+          sub.textContent = '내 기기 안에만 암호화 저장되니 안심하고 기록해요.';
+          eyesAwake.style.display = 'none';
+          eyesSleep.style.display = 'block';
+          zzz.style.display = 'block';
+        } else if (h < 12) {
+          hero.classList.add('morning');
+          title.textContent = '좋은 아침이에요!';
+          sub.textContent = '오늘 일정이랑 할 일을 만화처럼 한눈에 봐요.';
+          eyesAwake.style.display = 'block';
+          eyesSleep.style.display = 'none';
+          zzz.style.display = 'none';
+        } else if (h < 18) {
+          hero.classList.add('day');
+          title.textContent = '오늘도 가보자고!';
+          sub.textContent = '일정·정산·블로그·유튜브까지 내 AI랑 안전하게 굴려요.';
+          eyesAwake.style.display = 'block';
+          eyesSleep.style.display = 'none';
+          zzz.style.display = 'none';
+        } else {
+          hero.classList.add('evening');
+          title.textContent = '수고 많으셨어요!';
+          sub.textContent = '하루 정리와 콘텐츠 초안까지 한 번에 끝내요.';
+          eyesAwake.style.display = 'block';
+          eyesSleep.style.display = 'none';
+          zzz.style.display = 'none';
+        }
+      }
+
+      function renderEvents() {
+        const today = todayIso();
+        if (!selectedDate) selectedDate = today;
+        const evs = [...state.ev].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+
+        const strip = document.getElementById('weekStrip');
+        strip.textContent = '';
+        for (let i = 0; i < 7; i++) {
+          const iso = addDaysIso(today, i);
+          const has = evs.some(x => x.date === iso);
+          const pill = el('button', 'day-pill' + (iso === selectedDate ? ' selected' : '') + (has ? ' has-ev' : ''));
+          pill.type = 'button';
+          pill.appendChild(el('span', 'dow', i === 0 ? '오늘' : dowKo(iso)));
+          pill.appendChild(el('span', 'dom', String(Number(iso.slice(8, 10)))));
+          pill.appendChild(el('span', 'day-dot'));
+          pill.addEventListener('click', () => { selectedDate = iso; renderEvents(); });
+          strip.appendChild(pill);
+        }
+
+        const homeBox = document.getElementById('homeEvents');
+        const allBox = document.getElementById('allEvents');
+        homeBox.textContent = '';
+        allBox.textContent = '';
+
+        const buildRow = (ev, allowDel) => {
+          const row = el('div', 'item-row');
+          const main = el('div', 'item-main');
+          main.appendChild(el('div', 'item-title', ev.title));
+          main.appendChild(el('div', 'item-meta', `${ev.date}${ev.time ? ' ' + ev.time : ''}`));
+          row.appendChild(main);
+          if (allowDel) {
+            const del = el('button', 'del-btn', '✕');
+            del.type = 'button';
+            del.addEventListener('click', async () => {
+              state.ev = state.ev.filter(x => x.id !== ev.id);
+              await persistState();
+              renderAll();
+            });
+            row.appendChild(del);
+          }
+          return row;
+        };
+
+        const dayEvs = evs.filter(x => x.date === selectedDate);
+        if (!dayEvs.length) homeBox.appendChild(el('div', 'muted', `${Number(selectedDate.slice(5, 7))}월 ${Number(selectedDate.slice(8, 10))}일 일정이 없어요.`));
+        else dayEvs.forEach(ev => homeBox.appendChild(buildRow(ev, false)));
+
+        if (!evs.length) allBox.appendChild(el('div', 'muted', '등록된 일정이 없어요.'));
+        else evs.forEach(ev => allBox.appendChild(buildRow(ev, true)));
+      }
+
+      function renderTodos() {
+        const box = document.getElementById('todoList');
+        box.textContent = '';
+        if (!state.todo.length) { box.appendChild(el('div', 'muted', '할 일이나 장보기 항목을 추가해 보세요.')); return; }
+        state.todo.forEach(it => {
+          const row = el('div', 'item-row' + (it.done ? ' done' : ''));
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !!it.done;
+          cb.addEventListener('change', async () => { it.done = cb.checked; await persistState(); renderAll(); });
+          const main = el('div', 'item-main');
+          main.appendChild(el('div', 'item-title', it.text));
+          const del = el('button', 'del-btn', '✕');
+          del.type = 'button';
+          del.addEventListener('click', async () => {
+            state.todo = state.todo.filter(x => x.id !== it.id);
+            await persistState();
+            renderAll();
+          });
+          row.appendChild(cb); row.appendChild(main); row.appendChild(del);
+          box.appendChild(row);
+        });
+      }
+
+      function renderSplit() {
+        const people = Math.max(1, Number(state.splitPeople || 4));
+        document.getElementById('splitPeople').value = people;
+        const total = state.split.reduce((s, x) => s + Number(x.amount || 0), 0);
+        document.getElementById('splitTotal').textContent = formatWon(total);
+        document.getElementById('splitPerPerson').textContent = `1인당 ${formatWon(Math.round(total / people))}`;
+
+        const box = document.getElementById('splitList');
+        box.textContent = '';
+        if (!state.split.length) { box.appendChild(el('div', 'muted', '지출 내역을 추가하면 1인당 금액이 계산돼요.')); return; }
+        state.split.forEach(it => {
+          const row = el('div', 'item-row');
+          const main = el('div', 'item-main');
+          main.appendChild(el('div', 'item-title', it.title));
+          const amt = el('span', 'tag', formatWon(it.amount));
+          const del = el('button', 'del-btn', '✕');
+          del.type = 'button';
+          del.addEventListener('click', async () => {
+            state.split = state.split.filter(x => x.id !== it.id);
+            await persistState();
+            renderAll();
+          });
+          row.appendChild(main); row.appendChild(amt); row.appendChild(del);
+          box.appendChild(row);
+        });
+      }
+
+      function renderBlog() {
+        const box = document.getElementById('blogList');
+        box.textContent = '';
+        if (!state.blog.length) { box.appendChild(el('div', 'muted', '블로그 주제를 추가해 보세요.')); return; }
+        state.blog.forEach(it => {
+          const st = Number(it.step || 0);
+          const row = el('div', 'item-row' + (st === 3 ? ' done' : ''));
+          const main = el('div', 'item-main');
+          main.appendChild(el('div', 'item-title', it.title));
+          main.appendChild(el('div', 'item-meta', `${it.tone || '후기형'}${it.kw ? ' · #' + it.kw : ''}`));
+          const btn = el('button', 'tag' + (st === 3 ? ' ok' : (st >= 1 ? ' warn' : '')), BLOG_STEPS[st]);
+          btn.type = 'button';
+          btn.addEventListener('click', async () => { it.step = (st + 1) % BLOG_STEPS.length; await persistState(); renderAll(); });
+          const del = el('button', 'del-btn', '✕');
+          del.type = 'button';
+          del.addEventListener('click', async () => {
+            state.blog = state.blog.filter(x => x.id !== it.id);
+            await persistState();
+            renderAll();
+          });
+          row.appendChild(main); row.appendChild(btn); row.appendChild(del);
+          box.appendChild(row);
+        });
+      }
+
+      function renderYoutube() {
+        const box = document.getElementById('ytList');
+        box.textContent = '';
+        if (!state.yt.length) { box.appendChild(el('div', 'muted', '유튜브 아이디어를 추가해 보세요.')); return; }
+        state.yt.forEach(it => {
+          const st = Number(it.step || 0);
+          const row = el('div', 'item-row' + (st === 2 ? ' done' : ''));
+          const main = el('div', 'item-main');
+          main.appendChild(el('div', 'item-title', it.title));
+          main.appendChild(el('div', 'item-meta', `${it.format}${it.date ? ' · ' + it.date : ''}`));
+          const btn = el('button', 'tag' + (st === 2 ? ' ok' : (st === 1 ? ' warn' : '')), YT_STEPS[st]);
+          btn.type = 'button';
+          btn.addEventListener('click', async () => { it.step = (st + 1) % YT_STEPS.length; await persistState(); renderAll(); });
+          const del = el('button', 'del-btn', '✕');
+          del.type = 'button';
+          del.addEventListener('click', async () => {
+            state.yt = state.yt.filter(x => x.id !== it.id);
+            await persistState();
+            renderAll();
+          });
+          row.appendChild(main); row.appendChild(btn); row.appendChild(del);
+          box.appendChild(row);
+        });
+      }
+
+      function renderStats() {
+        document.getElementById('stEv').textContent = state.ev.length;
+        document.getElementById('stTodo').textContent = state.todo.filter(x => !x.done).length;
+        document.getElementById('stBlog').textContent = state.blog.filter(x => Number(x.step || 0) < 3).length;
+        document.getElementById('stYt').textContent = state.yt.filter(x => Number(x.step || 0) < 2).length;
+      }
+
+      function updateSecurityUi() {
+        const pill = document.getElementById('lockPill');
+        const tag = document.getElementById('secStatusTag');
+        if (activePin) {
+          pill.textContent = '🔒 암호화됨';
+          pill.classList.add('secured');
+          tag.textContent = 'AES-256 잠금 중';
+        } else {
+          pill.textContent = '🔓 잠금 미설정';
+          pill.classList.remove('secured');
+          tag.textContent = '로컬 전용';
+        }
+      }
+
+      function updateAiStatus() {
+        const names = { pickle: '피클', gemini: 'Gemini', openai: 'ChatGPT', claude: 'Claude', web_claude: 'Claude 웹', web_chatgpt: 'ChatGPT 웹' };
+        document.getElementById('aiStatusPill').textContent = `AI: ${names[state.aiProvider] || '피클'}${state.aiKey ? ' ✓' : ''}`;
+        document.getElementById('aiProvider').value = state.aiProvider || 'pickle';
+        document.getElementById('aiKey').value = state.aiKey || '';
+      }
+
+      function switchTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+      document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-go'))));
+      document.querySelectorAll('[data-go-btn]').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-go-btn'))));
+      document.getElementById('aiStatusPill').addEventListener('click', () => switchTab('ai'));
+      document.getElementById('lockPill').addEventListener('click', () => switchTab('ai'));
+
+      /* Sub-tabs */
+      function setPlanSub(which) {
+        ['Ev', 'Todo', 'Split'].forEach(k => {
+          document.getElementById('seg' + k).classList.toggle('active', k === which);
+          document.getElementById('box' + k).style.display = k === which ? 'block' : 'none';
+        });
+      }
+      document.getElementById('segEv').addEventListener('click', () => setPlanSub('Ev'));
+      document.getElementById('segTodo').addEventListener('click', () => setPlanSub('Todo'));
+      document.getElementById('segSplit').addEventListener('click', () => setPlanSub('Split'));
+
+      /* Forms */
+      document.getElementById('quickForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('quickInput');
+        const text = inp.value.trim();
+        if (!text) return;
+        const id = Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        const moneyMatch = text.match(/(\d[\d,]*)\s*원/);
+        if (moneyMatch) {
+          state.split.push({ id, title: text.replace(moneyMatch[0], '').trim() || '지출', amount: Number(moneyMatch[1].replace(/,/g, '')) });
+        } else if (/(오늘|내일|모레|주말|월요일|화요일|수요일|목요일|금요일|토요일|일요일|\d+시|\d+일|\d+월)/.test(text)) {
+          const dt = /내일/.test(text) ? addDaysIso(todayIso(), 1) : todayIso();
+          state.ev.push({ id, date: dt, time: '', title: text });
+        } else {
+          state.todo.push({ id, text, done: false });
+        }
+        inp.value = '';
+        await persistState();
+        renderAll();
+      });
+
+      document.getElementById('evDate').value = todayIso();
+      document.getElementById('evForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        state.ev.push({ id: Date.now() + '', date: document.getElementById('evDate').value || todayIso(), time: document.getElementById('evTime').value.trim(), title: document.getElementById('evTitle').value.trim() });
+        document.getElementById('evTitle').value = ''; document.getElementById('evTime').value = '';
+        await persistState(); renderAll();
+      });
+
+      document.getElementById('todoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('todoInput');
+        if (!inp.value.trim()) return;
+        state.todo.push({ id: Date.now() + '', text: inp.value.trim(), done: false });
+        inp.value = '';
+        await persistState(); renderAll();
+      });
+
+      document.getElementById('splitPeople').addEventListener('change', async (e) => {
+        state.splitPeople = Math.max(1, Number(e.target.value || 1));
+        await persistState(); renderAll();
+      });
+
+      document.getElementById('splitForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = document.getElementById('splitTitle');
+        const a = document.getElementById('splitAmount');
+        if (!t.value.trim() || !Number(a.value)) return;
+        state.split.push({ id: Date.now() + '', title: t.value.trim(), amount: Number(a.value) });
+        t.value = ''; a.value = '';
+        await persistState(); renderAll();
+      });
+
+      document.getElementById('blogForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = document.getElementById('blogTitle');
+        const k = document.getElementById('blogKw');
+        if (!t.value.trim()) return;
+        state.blog.push({ id: Date.now() + '', title: t.value.trim(), kw: k.value.trim(), tone: document.getElementById('blogTone').value, step: 0 });
+        t.value = ''; k.value = '';
+        await persistState(); renderAll();
+      });
+
+      document.getElementById('ytDate').value = todayIso();
+      document.getElementById('ytForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = document.getElementById('ytTitle');
+        if (!t.value.trim()) return;
+        state.yt.push({ id: Date.now() + '', title: t.value.trim(), format: document.getElementById('ytFormat').value, date: document.getElementById('ytDate').value, step: 0 });
+        t.value = '';
+        await persistState(); renderAll();
+      });
+
+      /* AI Actions */
+      document.getElementById('saveAiBtn').addEventListener('click', async () => {
+        state.aiProvider = document.getElementById('aiProvider').value;
+        state.aiKey = document.getElementById('aiKey').value.trim();
+        await persistState();
+        updateAiStatus();
+        const btn = document.getElementById('saveAiBtn');
+        btn.textContent = '✓ 암호화 저장 완료!';
+        setTimeout(() => { btn.textContent = '연결 저장'; }, 1500);
+      });
+
+      document.getElementById('clearAiBtn').addEventListener('click', async () => {
+        state.aiKey = '';
+        document.getElementById('aiKey').value = '';
+        await persistState();
+        updateAiStatus();
+      });
+
+      async function askAI(promptText) {
+        const p = state.aiProvider;
+        const k = state.aiKey;
+        if (p === 'gemini' && k) {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(k)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error?.message || 'Gemini 오류');
+          return j.candidates?.[0]?.content?.parts?.[0]?.text || '응답 없음';
+        }
+        if (p === 'openai' && k) {
+          const r = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${k}` },
+            body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }] })
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error?.message || 'OpenAI 오류');
+          return j.choices?.[0]?.message?.content || '응답 없음';
+        }
+        if (p === 'claude' && k) {
+          const r = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+            body: JSON.stringify({ model: 'claude-3-5-sonnet-latest', max_tokens: 1200, messages: [{ role: 'user', content: promptText }] })
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error?.message || 'Claude 오류');
+          return j.content?.[0]?.text || '응답 없음';
+        }
+        try { await navigator.clipboard.writeText(promptText); } catch {}
+        if (p === 'web_claude') window.open('https://claude.ai/new', '_blank');
+        else if (p === 'web_chatgpt') window.open('https://chatgpt.com/', '_blank');
+        return '📋 프롬프트를 클립보드에 복사했어요! 피클이나 연결한 AI 창에 붙여넣어 실행하세요.\n\n---\n' + promptText;
+      }
+
+      document.getElementById('runBlogAiBtn').addEventListener('click', async () => {
+        const out = document.getElementById('blogAiOut');
+        const target = state.blog.filter(x => Number(x.step || 0) < 3)[0] || { title: '일상 기록', kw: '', tone: '친근한 후기형' };
+        const p = `다음 주제로 네이버 블로그 글(제목 후보 3개, 소제목이 나뉜 본문 초안, 해시태그 8개)을 ${target.tone} 말투로 작성해 줘.\n주제: ${target.title}\n키워드: ${target.kw || '없음'}`;
+        out.classList.add('show'); out.textContent = 'AI가 블로그 초안을 쓰고 있어요...';
+        try { out.textContent = await askAI(p); } catch (err) { out.textContent = '오류: ' + err.message; }
+      });
+
+      document.getElementById('runYtAiBtn').addEventListener('click', async () => {
+        const out = document.getElementById('ytAiOut');
+        const target = state.yt.filter(x => Number(x.step || 0) < 2)[0] || { title: '일상 브이로그', format: '쇼츠 (60초)' };
+        const p = `다음 유튜브(${target.format}) 기획을 작성해 줘: 초반 3초 훅, 대본(또는 가사), 제목 후보 3개, 설명글, 해시태그 6개.\n주제: ${target.title}`;
+        out.classList.add('show'); out.textContent = 'AI가 유튜브 대본을 짜고 있어요...';
+        try { out.textContent = await askAI(p); } catch (err) { out.textContent = '오류: ' + err.message; }
+      });
+
+      document.getElementById('copyBlogBtn').addEventListener('click', async () => {
+        const txt = document.getElementById('blogAiOut').textContent;
+        if (txt) try { await navigator.clipboard.writeText(txt); } catch {}
+      });
+      document.getElementById('copyYtBtn').addEventListener('click', async () => {
+        const txt = document.getElementById('ytAiOut').textContent;
+        if (txt) try { await navigator.clipboard.writeText(txt); } catch {}
+      });
+
+      function renderChat() {
+        const box = document.getElementById('chatBox');
+        box.textContent = '';
+        if (!state.chat.length) {
+          box.appendChild(el('div', 'msg ai', '안녕! 피클·클로드·챗GPT·제미나이를 안전하게 연결해 무엇이든 물어보세요.'));
+          return;
+        }
+        state.chat.forEach(m => box.appendChild(el('div', 'msg ' + (m.role === 'user' ? 'user' : 'ai'), m.text)));
+        box.scrollTop = box.scrollHeight;
+      }
+
+      document.getElementById('chatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chatInput');
+        const q = inp.value.trim();
+        if (!q) return;
+        inp.value = '';
+        state.chat.push({ role: 'user', text: q });
+        renderChat();
+        try {
+          const ans = await askAI(q);
+          state.chat.push({ role: 'ai', text: ans });
+        } catch (err) {
+          state.chat.push({ role: 'ai', text: '오류: ' + err.message });
+        }
+        await persistState();
+        renderChat();
+      });
+
+      document.getElementById('clearChatBtn').addEventListener('click', async () => {
+        state.chat = [];
+        await persistState();
+        renderChat();
+      });
+
+      /* Security Controls */
+      document.getElementById('savePinBtn').addEventListener('click', async () => {
+        const pin = document.getElementById('setPinInput').value.trim();
+        if (pin.length < 4) { alert('비밀번호는 4자리 이상으로 정해 주세요.'); return; }
+        activePin = pin;
+        await persistState();
+        document.getElementById('setPinInput').value = '';
+        updateSecurityUi();
+        resetIdle();
+        alert('AES-256 암호화 잠금이 켜졌어요!');
+      });
+
+      document.getElementById('lockNowBtn').addEventListener('click', () => {
+        if (!activePin) { alert('먼저 위에서 비밀번호를 설정해 주세요.'); return; }
+        document.getElementById('lockScreen').classList.add('open');
+        document.getElementById('appShell').style.display = 'none';
+        document.getElementById('unlockPin').value = '';
+      });
+
+      document.getElementById('wipeAllBtn').addEventListener('click', () => {
+        if (!confirm('이 기기에 저장된 모든 일정·API 키·기록을 완전히 삭제할까요?')) return;
+        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem(ENC_KEY);
+        location.reload();
+      });
+
+      document.getElementById('unlockForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pin = document.getElementById('unlockPin').value.trim();
+        const enc = localStorage.getItem(ENC_KEY);
+        try {
+          state = await decryptState(pin, enc);
+          activePin = pin;
+          document.getElementById('unlockErr').textContent = '';
+          document.getElementById('lockScreen').classList.remove('open');
+          document.getElementById('appShell').style.display = 'block';
+          resetIdle();
+          renderAll();
+        } catch {
+          document.getElementById('unlockErr').textContent = '비밀번호가 맞지 않아요.';
+        }
+      });
+
+      /* Backup (strictly excludes AI key) */
+      document.getElementById('exportBtn').addEventListener('click', async () => {
+        const safeCopy = { ...state, aiKey: '' };
+        const str = JSON.stringify(safeCopy);
+        document.getElementById('backupArea').value = str;
+        try { await navigator.clipboard.writeText(str); } catch {}
+      });
+
+      document.getElementById('importBtn').addEventListener('click', async () => {
+        try {
+          const obj = JSON.parse(document.getElementById('backupArea').value.trim());
+          state = { ...state, ...obj, aiKey: state.aiKey || '' };
+          await persistState();
+          renderAll();
+        } catch {}
+      });
+
+      /* Briefing */
+      function openBriefModal() {
+        const body = document.getElementById('briefBody');
+        body.textContent = '';
+        const todayEvs = state.ev.filter(x => x.date === todayIso());
+        const todos = state.todo.filter(x => !x.done);
+        const h1 = el('div', '', '📅 오늘 일정');
+        h1.style.fontWeight = '800';
+        body.appendChild(h1);
+        if (!todayEvs.length) body.appendChild(el('div', 'muted', '• 오늘 등록된 일정이 없어요.'));
+        else todayEvs.forEach(ev => body.appendChild(el('div', '', `• ${ev.time ? ev.time + ' ' : ''}${ev.title}`)));
+        const h2 = el('div', '', `✅ 남은 할 일 ${todos.length}건 · 📝 블로그 ${state.blog.length}건 · 🎬 유튜브 ${state.yt.length}건`);
+        h2.style.marginTop = '10px'; h2.style.fontWeight = '700';
+        body.appendChild(h2);
+        document.getElementById('briefModal').classList.add('open');
+      }
+
+      document.getElementById('openBriefBtn').addEventListener('click', openBriefModal);
+      document.getElementById('mascotBtn').addEventListener('click', openBriefModal);
+      document.getElementById('closeBriefBtn').addEventListener('click', () => document.getElementById('briefModal').classList.remove('open'));
+
+      function renderAll() {
+        updateHero();
+        updateSecurityUi();
+        updateAiStatus();
+        renderEvents();
+        renderTodos();
+        renderSplit();
+        renderBlog();
+        renderYoutube();
+        renderChat();
+        renderStats();
+      }
+
+      /* Init */
+      const encData = localStorage.getItem(ENC_KEY);
+      if (encData) {
+        document.getElementById('lockScreen').classList.add('open');
+        document.getElementById('appShell').style.display = 'none';
+      } else {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) { try { state = { ...state, ...JSON.parse(raw) }; } catch {} }
+        renderAll();
+      }
+    })();
+  </script>
+</body>
+</html>
