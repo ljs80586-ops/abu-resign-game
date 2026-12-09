@@ -2397,6 +2397,7 @@ a{ color:var(--brand); }
   }
   function showApp() {
     App.locked = false;
+    $("#app").hidden = false;
     $("#lockScreen").hidden = true;
     document.title = "PC 비서 · 이종선 실장님";
     renderAll();
@@ -2417,6 +2418,7 @@ a{ color:var(--brand); }
     $("#studioBody").textContent = "";
     $("#panelBody").textContent = "";
     showLock();
+    $("#app").hidden = true;
     if (!silent) toast("잠금 상태입니다");
   }
   async function doUnlock(pin) {
@@ -2825,6 +2827,7 @@ a{ color:var(--brand); }
     if (App.vault && App.vault.ct) {
       App.locked = true;
       showLock();
+      $("#app").hidden = true;
     } else {
       let st = null;
       const raw = safeGet(LS.state);
